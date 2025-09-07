@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\AuthController;
+use App\Http\Controllers\Auth\AuthController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -10,21 +10,29 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('auth')->group(function () {
     // Register a new school (with admin)
     Route::post('/register-school', [AuthController::class, 'registerSchool']);
-    
+
+    // Email verification
+    Route::get('/email/verify/{id}/{hash}', [AuthController::class, 'verifyEmail'])
+        ->name('verification.verify');
+
+    Route::post('/email/resend', [AuthController::class, 'resendVerificationEmail'])
+        ->name('verification.resend');
+
     // Login any user
     Route::post('/login', [AuthController::class, 'login']);
-
+    Route::get('/sanctum/csrf-cookie', [AuthController::class, 'getCsrfToken']);
     // Routes requiring authentication
     Route::middleware('auth:sanctum')->group(function () {
-        Route::post('/logout', [AuthController::class, 'logout']);
+        Route::post('/select-school', [AuthController::class, 'selectSchool']);
         Route::get('/me', [AuthController::class, 'me']);
+        Route::post('/logout', [AuthController::class, 'logout']);
     });
 });
 
 // ------------------------
 // Dashboard Routes
 // ------------------------
-Route::middleware(['auth:sanctum'])->prefix('dashboard')->group(function () {
+Route::middleware(['auth:sanctum', 'verified'])->prefix('dashboard')->group(function () {
 
     // ------------------------
     // Admin Routes

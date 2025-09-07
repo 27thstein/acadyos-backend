@@ -12,7 +12,6 @@ return new class extends Migration {
     {
         Schema::create('users', function (Blueprint $table) {
             $table->uuid('id')->primary();
-            $table->uuid('school_id');
             $table->string('name');
             $table->string('email');
             $table->string('msisdn');
@@ -26,8 +25,6 @@ return new class extends Migration {
             $table->timestamps();
             $table->softDeletes();
 
-            $table->foreign('school_id')->references('id')->on('schools')->onDelete('cascade');
-            $table->unique(['school_id', 'email']);
         });
     }
 

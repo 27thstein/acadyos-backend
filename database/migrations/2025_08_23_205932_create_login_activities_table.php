@@ -12,7 +12,7 @@ return new class extends Migration {
     {
         Schema::create('login_activity', function (Blueprint $table) {
             $table->uuid('id')->primary();
-            $table->uuid('school_id');
+            // $table->uuid('school_id');
             $table->uuid('user_id');
             $table->enum('status', ['success', 'failed']);
             $table->string('ip_address')->nullable();
@@ -22,7 +22,7 @@ return new class extends Migration {
             $table->timestamps();
             $table->softDeletes();
 
-            $table->foreign('school_id')->references('id')->on('schools')->onDelete('cascade');
+            // $table->foreign('school_id')->references('id')->on('schools')->onDelete('cascade');
             $table->foreign('user_id')->references('id')->on('users')->onDelete('cascade');
         });
 

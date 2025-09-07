@@ -2,34 +2,52 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\School;
 use Closure;
 use Illuminate\Http\Request;
+use App\Models\School;
 use Symfony\Component\HttpFoundation\Response;
 
 class IdentifySchool
 {
-    /**
-     * Handle an incoming request.
-     *
-     * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
-     */
-   public function handle(Request $request, Closure $next)
+    public function handle(Request $request, Closure $next): Response
     {
-        // Get subdomain
-        $host = $request->getHost(); // e.g., school1.localhost
-        $subdomain = explode('.', $host)[0];
+        // Get subdomain from host
+        $host = $request->getHost();
+        $subdomain = $this->extractSubdomain($host);
 
-        // Find school
+        // Find school by subdomain
         $school = School::where('subdomain', $subdomain)->first();
 
-        if (!$school) {
-            abort(404, 'School not found');
+        if (!$school && $subdomain !== 'www' && $subdomain !== 'app') {
+            return response()->json([
+                'message' => 'School not found',
+                'subdomain' => $subdomain
+            ], 404);
         }
 
-        // Share school globally (for controllers, views)
-        app()->instance('currentSchool', $school);
+        // Set school in request
+        if ($school) {
+            $request->merge(['current_school' => $school]);
+            app()->instance('current_school', $school);
+        }
 
         return $next($request);
+    }
+
+    private function extractSubdomain(string $host): string
+    {
+        $parts = explode('.', $host);
+        
+        // Handle local development: subdomain.localhost
+        if (count($parts) === 2 && $parts[1] === 'localhost') {
+            return $parts[0];
+        }
+        
+        // Handle production: subdomain.domain.com
+        if (count($parts) >= 3) {
+            return $parts[0];
+        }
+
+        return 'main';
     }
 }
