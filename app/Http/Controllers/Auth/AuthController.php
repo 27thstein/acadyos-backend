@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Models\LoginActivity;
 use Illuminate\Support\Str;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
@@ -56,6 +57,10 @@ class AuthController extends Controller
                 $msisdn = "233" . substr($msisdn, 1);
             }
 
+            Log::info('set password = ' . $validated['admin_password']);
+            $hashed = Hash::make($validated['admin_password']);
+            // Log::info('hashed password = ' . $hashed);
+
             // Create admin user
             $admin = User::create([
                 'id' => Str::uuid(),
@@ -69,7 +74,7 @@ class AuthController extends Controller
 
             $school->users()->attach($admin->id, [
                 'role' => 'admin',
-                'id' => Str::uuid()
+                // 'id' => Str::uuid()
             ]);
 
             // Send email verification notification
@@ -198,81 +203,7 @@ class AuthController extends Controller
     }
 
 
-    // public function login(Request $request)
-    // {
-    //     Log::info('Login api called');
-
-    //     $validator = Validator::make($request->all(), [
-    //         'email' => 'required|email',
-    //         'password' => 'required|string',
-    //     ]);
-
-    //     if ($validator->fails()) {
-    //         return response()->json([
-    //             'message' => 'Validation failed',
-    //             'errors' => $validator->errors()
-    //         ], 422);
-    //     }
-
-    //     $user = User::where('email', $request->email)->first();
-
-    //     if (!$user) {
-    //         // Log failed attempt
-    //         Log::warning('Failed login attempt - user not found', [
-    //             'email' => $request->email,
-    //             'ip' => $request->ip()
-    //         ]);
-
-    //         return response()->json([
-    //             'message' => 'Invalid credentials.'
-    //         ], 401);
-    //     }
-
-    //     if (!Hash::check($request->password, $user->password)) {
-    //         LoginActivity::create([
-    //             'id' => Str::uuid(),
-    //             'school_id' => $user->school_id,
-    //             'user_id' => $user->id,
-    //             'status' => 'failed',
-    //             'ip_address' => $request->ip(),
-    //             'user_agent' => $request->userAgent(),
-    //         ]);
-
-    //         return response()->json([
-    //             'message' => 'Invalid credentials.'
-    //         ], 401);
-    //     }
-    //      Log::info('Login successful!');
-
-    //     if (method_exists($user, 'hasVerifiedEmail') && !$user->hasVerifiedEmail()) {
-    //         return response()->json([
-    //             'message' => 'Please verify your email address first.',
-    //             'requires_verification' => true
-    //         ], 403);
-    //     }
-
-    //     $token = $user->createToken(
-    //         'auth_token',
-    //         ['*'],
-    //         now()->addWeek()
-    //     )->plainTextToken;
-
-    //     LoginActivity::create([
-    //         'id' => Str::uuid(),
-    //         'school_id' => $user->school_id,
-    //         'user_id' => $user->id,
-    //         'status' => 'success',
-    //         'ip_address' => $request->ip(),
-    //         'user_agent' => $request->userAgent(),
-    //         'logged_in_at' => Carbon::now(),
-    //     ]);
-
-    //     return response()->json([
-    //         'serviceToken' => $token,
-    //         'user' => $user->makeHidden(['password', 'remember_token']),
-    //         'requires_school_selection'=> $user->role === 'admin' ? false : true,
-    //     ], 200);
-    // }
+    
 
     public function login(Request $request)
     {
@@ -282,6 +213,9 @@ class AuthController extends Controller
             'email' => 'required|email',
             'password' => 'required|string',
         ]);
+        Log::info('Login request', $request->only(['email', 'password']));
+
+
 
         if ($validator->fails()) {
             return response()->json([
@@ -291,17 +225,28 @@ class AuthController extends Controller
         }
 
         $user = User::where('email', $request->email)->first();
+        Log::info("User email found: {$user->email}");
+
+        Log::info('Comparing password', [
+            'input_password' => $request->password,
+            'hashed_password' => $user->password,
+            'check' => Hash::check('Password123!', $user->password)
+        ]);
+
+
 
         if (!$user) {
-            Log::warning('Failed login attempt - user not found', [
-                'email' => $request->email,
-                'ip' => $request->ip()
+            LoginActivity::create([
+                'id' => Str::uuid(),
+                'user_id' => null,
+                'status' => 'failed',
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
             ]);
-
-            return response()->json([
-                'message' => 'Invalid credentials.'
-            ], 401);
+            return response()->json(['message' => 'Invalid credentials.'], 401);
         }
+
+       
 
         if (!Hash::check($request->password, $user->password)) {
             LoginActivity::create([
@@ -311,13 +256,10 @@ class AuthController extends Controller
                 'ip_address' => $request->ip(),
                 'user_agent' => $request->userAgent(),
             ]);
-
-            return response()->json([
-                'message' => 'Invalid credentials.'
-            ], 401);
+            return response()->json(['message' => 'Invalid credentials. - wrong password'], 401);
         }
 
-
+        Log::info('Login Successful');
 
         // Email verification check - RETURN 200 WITH FLAG, NOT 403
         if (method_exists($user, 'hasVerifiedEmail') && !$user->hasVerifiedEmail()) {
@@ -341,6 +283,7 @@ class AuthController extends Controller
 
         // Single school - direct login
         $school = $userSchools->first(); // Get the first (or only) school
+        session(['current_school_id' => $school->id]);
 
         $token = $user->createToken(
             'auth_token',

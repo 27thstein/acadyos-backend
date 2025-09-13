@@ -15,9 +15,13 @@ return new class extends Migration {
             $table->string('name');
             $table->string('email');
             $table->string('msisdn');
-            $table->string('password');
+            $table->string('password',255);
             $table->string('role');
             $table->string('status');
+            $table->string('nationality')->nullable();
+            $table->string('gender')->nullable();
+            $table->string('address')->nullable();
+            $table->string('dob')->nullable();
             $table->string('profile_image')->nullable();
             $table->timestamp('email_verified_at')->nullable();
             $table->timestamp('msisdn_verified_at')->nullable();

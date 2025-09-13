@@ -14,7 +14,6 @@ return new class extends Migration {
             $table->uuid('id')->primary();
             $table->uuid('school_id');
             $table->string('name');
-            $table->string('section')->nullable();
             $table->timestamps();
             $table->softDeletes();
 

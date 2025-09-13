@@ -36,6 +36,10 @@ class User extends Authenticatable implements MustVerifyEmail
         'password',
         'role',
         'status',
+        'nationality',
+        'gender',
+        'address',
+        'dob',
         'profile_image',
         'email_verified_at',
         'msisdn_verified_at',
@@ -88,11 +92,7 @@ class User extends Authenticatable implements MustVerifyEmail
     protected static function booted()
     {
         static::addGlobalScope(new SchoolScope);
-        static::creating(function ($user) {
-            if (isset($user->password)) {
-                $user->password = bcrypt($user->password);
-            }
-        });
+      
     }
 
     public function schools()
@@ -101,6 +101,27 @@ class User extends Authenticatable implements MustVerifyEmail
             ->withPivot('role')
             ->withTimestamps();
     }
+
+    public function studentRecord()
+    {
+        return $this->hasOne(StudentRecord::class);
+    }
+
+    public function teacherRecord()
+    {
+        return $this->hasOne(TeacherRecord::class);
+    }
+
+    public function parentRecord()
+    {
+        return $this->hasOne(ParentRecord::class);
+    }
+
+    public function staffRecord()
+    {
+        return $this->hasOne(StaffRecord::class);
+    }
+
 
     // Helper method to get user's role in a specific school
     public function getRoleInSchool($schoolId)
